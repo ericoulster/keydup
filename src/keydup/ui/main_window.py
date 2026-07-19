@@ -3,7 +3,7 @@ status bar with scan progress."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction
 import os
 
@@ -244,6 +244,7 @@ class MainWindow(QMainWindow):
         lib = self.library
         lib.tracks_upserted.connect(self._on_tracks_changed)
         lib.tracks_removed_from_disk.connect(self._on_tracks_changed)
+        lib.tracks_deleted.connect(self._on_tracks_deleted)
         lib.scan_started.connect(
             lambda path: self._set_busy(f"Scanning {path}…")
         )
@@ -380,6 +381,11 @@ class MainWindow(QMainWindow):
         reanalyze = menu.addAction(
             f"Re-analyze ({len(selected)})" if len(selected) > 1 else "Re-analyze"
         )
+        menu.addSeparator()
+        remove = menu.addAction(
+            f"Remove from library ({len(selected)})" if len(selected) > 1
+            else "Remove from library"
+        )
 
         chosen = menu.exec(self.table.viewport().mapToGlobal(pos))
         if chosen is None:
@@ -399,6 +405,8 @@ class MainWindow(QMainWindow):
             self.library.move_in_set(active_set, track.id, +1)
         elif chosen == reanalyze:
             self.library.reanalyze([t.id for t in selected])
+        elif chosen == remove:
+            self._confirm_remove(selected)
         elif chosen in (new_genre, new_set):
             kind = "genre" if chosen == new_genre else "set"
             name, ok = QInputDialog.getText(self, f"New {kind}", "Name:")
@@ -410,6 +418,22 @@ class MainWindow(QMainWindow):
             tag = tag_actions[chosen]
             for t in selected:
                 self.library.set_track_tag(t.id, tag.id, chosen.isChecked())
+
+    def _confirm_remove(self, tracks: list) -> None:
+        n = len(tracks)
+        what = tracks[0].filename if n == 1 else f"{n} tracks"
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Question)
+        box.setWindowTitle("Remove from library")
+        box.setText(f"Remove {what} from the library?")
+        box.setInformativeText(
+            "The file stays on disk - only its key'd up entry (tags, analysis "
+            "and set positions) is removed. A rescan of its folder can re-add it."
+        )
+        box.setStandardButtons(QMessageBox.Cancel | QMessageBox.Yes)
+        box.setDefaultButton(QMessageBox.Cancel)
+        if box.exec() == QMessageBox.Yes:
+            self.library.delete_tracks([t.id for t in tracks])
 
     def _cancel_work(self) -> None:
         self.library.cancel_scans()
@@ -479,6 +503,17 @@ class MainWindow(QMainWindow):
             else:
                 self.player.key_timeline.clear()
                 self.player.key_timeline.hide()
+
+    def _on_tracks_deleted(self, ids: list) -> None:
+        playing = self.player.track
+        if playing is not None and playing.id in set(ids):
+            self.player.player.stop()
+            self.player.player.setSource(QUrl())  # release the removed file
+            self.player.track = None
+        self.model.remove_tracks(ids)
+        self.tag_panel.set_session_count(len(self.library.session_new_ids))
+        self._update_count()
+        self.statusBar().showMessage(f"Removed {len(ids)} track(s) from library", 4000)
 
     def _on_scan_finished(self, message: str) -> None:
         self._set_idle(message)

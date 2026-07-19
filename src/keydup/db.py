@@ -126,6 +126,15 @@ class Database:
         self.conn.execute("DELETE FROM folders WHERE id = ?", (folder_id,))
         self.conn.commit()
 
+    def delete_tracks(self, track_ids: list[int]) -> None:
+        """Remove tracks from the library (not from disk). Tag assignments,
+        cached waveforms and key segments cascade away via ON DELETE CASCADE
+        (foreign_keys is ON)."""
+        self.conn.executemany(
+            "DELETE FROM tracks WHERE id = ?", [(tid,) for tid in track_ids]
+        )
+        self.conn.commit()
+
     def touch_folder_scanned(self, folder_id: int) -> None:
         self.conn.execute(
             "UPDATE folders SET last_scanned_at = ? WHERE id = ?", (_now(), folder_id)

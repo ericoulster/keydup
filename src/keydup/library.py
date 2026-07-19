@@ -16,6 +16,7 @@ from keydup.analysis.scanner import ScanWorker
 class LibraryService(QObject):
     tracks_upserted = Signal(list)      # list[Track] - new or changed rows
     tracks_removed_from_disk = Signal(list)  # list[Track] now 'missing'
+    tracks_deleted = Signal(list)       # list[int] track ids removed from library
     scan_progress = Signal(int, int)    # done, total
     scan_started = Signal(str)          # folder path
     scan_finished = Signal(str)         # human-readable summary
@@ -201,6 +202,15 @@ class LibraryService(QObject):
         tracks = self.db.reset_for_reanalysis(track_ids)
         self.tracks_upserted.emit(tracks)
         self.start_analysis()
+
+    def delete_tracks(self, track_ids: list[int]) -> None:
+        """Remove tracks from the library only; the files stay on disk. A
+        later Rescan of a still-registered folder can re-discover them."""
+        if not track_ids:
+            return
+        self.db.delete_tracks(track_ids)
+        self.session_new_ids.difference_update(track_ids)
+        self.tracks_deleted.emit(list(track_ids))
 
     def _on_analysis_result(self, result: AnalysisResult) -> None:
         if result.error is not None:

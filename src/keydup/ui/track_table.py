@@ -200,6 +200,19 @@ class TrackTableModel(QAbstractTableModel):
                 self.tracks.append(track)
             self.endInsertRows()
 
+    def remove_tracks(self, ids) -> None:
+        id_set = set(ids)
+        # delete highest row first so lower indices stay valid mid-loop
+        rows = sorted(
+            (i for i, t in enumerate(self.tracks) if t.id in id_set), reverse=True
+        )
+        for row in rows:
+            self.beginRemoveRows(QModelIndex(), row, row)
+            del self.tracks[row]
+            self.endRemoveRows()
+        if rows:
+            self._row_by_id = {t.id: i for i, t in enumerate(self.tracks)}
+
     def track_at(self, row: int) -> Track:
         return self.tracks[row]
 
