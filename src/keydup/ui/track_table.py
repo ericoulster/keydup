@@ -245,14 +245,25 @@ class TrackTableView(QTableView):
         self.setDragDropOverwriteMode(False)
 
     def dragEnterEvent(self, event) -> None:
+        # external file/folder drops (import) are the window's job; ignore
+        # them so they propagate up, even when reorder mode owns the table
+        if event.mimeData().hasUrls():
+            event.ignore()
+            return
         if self._reorder_enabled:
             event.acceptProposedAction()
 
     def dragMoveEvent(self, event) -> None:
+        if event.mimeData().hasUrls():
+            event.ignore()
+            return
         if self._reorder_enabled:
             event.acceptProposedAction()
 
     def dropEvent(self, event) -> None:
+        if event.mimeData().hasUrls():
+            event.ignore()
+            return
         if not self._reorder_enabled:
             return
         rows = sorted({i.row() for i in self.selectionModel().selectedRows()})

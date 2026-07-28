@@ -2,7 +2,8 @@
 
 import numpy as np
 import soundfile as sf
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QMimeData, QPointF, Qt, QUrl
+from PySide6.QtGui import QDragEnterEvent, QDropEvent
 
 from keydup.db import Database
 from keydup.library import LibraryService
@@ -122,6 +123,80 @@ def test_import_paths_applies_checked_tags(qtbot, tmp_path):
     _check_tag(window.tag_panel, genre.id)
     window.import_paths([str(tmp_path / "loose.wav")])
     assert seen["tag_ids"] == {genre.id}
+    db.close()
+
+
+def _url_drop_events(widget, path):
+    # QDropEvent does NOT own the QMimeData - the caller must keep `mime`
+    # alive for the events' lifetime or Qt dereferences freed memory (crash)
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(path))])
+    pos = QPointF(widget.rect().center())
+    enter = QDragEnterEvent(pos.toPoint(), Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier)
+    drop = QDropEvent(pos, Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier, QEvent.Drop)
+    return enter, drop, mime
+
+
+def test_reorder_table_ignores_external_file_drops(qtbot):
+    """Regression: with a set active (reorder mode), the table used to
+    swallow file drops so nothing imported. It must ignore URL drops so
+    they propagate to the window's importer."""
+    from keydup.ui.track_table import TrackTableView
+
+    view = TrackTableView()
+    qtbot.addWidget(view)
+    view.set_reorder_enabled(True)
+    fired = []
+    view.rows_dropped.connect(lambda *a: fired.append(a))
+
+    enter, drop, mime = _url_drop_events(view, "/music/song.mp3")
+    view.dragEnterEvent(enter)
+    view.dropEvent(drop)
+
+    assert not enter.isAccepted()   # ignored -> propagates to the parent
+    assert not drop.isAccepted()
+    assert fired == []              # not misread as a reorder
+    del mime                        # hold the ref until the events are done
+
+
+def test_drop_on_table_imports_even_with_active_set(qtbot, tmp_path):
+    """Regression (end-to-end): with a set active (reorder mode) the table
+    used to swallow file drops so nothing imported. A file dropped on the
+    table viewport must still reach the window's importer."""
+    scanned = tmp_path / "lib"
+    scanned.mkdir()
+    _wavs(scanned, ("seed.wav",))
+    incoming = tmp_path / "incoming"
+    incoming.mkdir()
+    _wavs(incoming, ("dropme.wav",))
+
+    db = Database(tmp_path / "lib.db")
+    library = LibraryService(db, auto_analyze=False)
+    window = MainWindow(library)
+    qtbot.addWidget(window)
+    window.show()
+    with qtbot.waitSignal(library.scan_finished, timeout=15000):
+        library.add_folder(str(scanned))
+    window.model.set_tracks(library.all_tracks())
+
+    tag = library.create_tag("myset", "set")
+    for t in library.all_tracks():
+        library.set_track_tag(t.id, tag.id, True)
+    window._on_active_set(tag.id)
+    assert window.table._reorder_enabled
+
+    captured = {}
+    orig = window.import_paths
+    window.import_paths = lambda paths: (captured.setdefault("p", paths), orig(paths))
+    vp = window.table.viewport()
+    enter, drop, mime = _url_drop_events(vp, incoming / "dropme.wav")
+    from PySide6.QtWidgets import QApplication
+    QApplication.sendEvent(vp, enter)
+    QApplication.sendEvent(vp, drop)
+
+    assert "p" in captured                                   # reached the importer
+    assert "dropme.wav" in {t.filename for t in library.all_tracks()}
+    del mime                                                 # keep alive until here
     db.close()
 
 
