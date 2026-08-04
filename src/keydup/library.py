@@ -208,9 +208,12 @@ class LibraryService(QObject):
         later Rescan of a still-registered folder can re-discover them."""
         if not track_ids:
             return
-        self.db.delete_tracks(track_ids)
+        resequenced = self.db.delete_tracks(track_ids)
         self.session_new_ids.difference_update(track_ids)
         self.tracks_deleted.emit(list(track_ids))
+        # sets that lost a member were renumbered; refresh the survivors' numbers
+        if resequenced:
+            self.tracks_upserted.emit(resequenced)
 
     def _on_analysis_result(self, result: AnalysisResult) -> None:
         if result.error is not None:
@@ -290,9 +293,14 @@ class LibraryService(QObject):
     def set_track_tag(self, track_id: int, tag_id: int, assigned: bool) -> None:
         if assigned:
             track = self.db.assign_tag(track_id, tag_id)
-        else:
-            track = self.db.unassign_tag(track_id, tag_id)
-        self.tracks_upserted.emit([track])
+            self.tracks_upserted.emit([track])
+            return
+        track = self.db.unassign_tag(track_id, tag_id)
+        # removing a set member renumbers the rest; refresh their positions too
+        changed = {track.id: track}
+        for member in self.db.set_members(tag_id):
+            changed.setdefault(member.id, member)
+        self.tracks_upserted.emit(list(changed.values()))
 
     # -- ordered sets ---------------------------------------------------------
 

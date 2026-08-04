@@ -58,6 +58,43 @@ def test_unassign_then_assign_appends_at_end(tmp_path):
     assert db.set_track_ids_ordered(tag.id)[-1] == tracks[0].id
 
 
+def test_delete_member_resequences_set(tmp_path):
+    """Deleting a middle track must leave the set numbered 1..n, no gap."""
+    db, tag, tracks = make_set(tmp_path)  # positions 1,2,3,4
+    remaining = db.delete_tracks([tracks[1].id])  # drop position 2
+
+    ids = [t.id for t in tracks if t.id != tracks[1].id]
+    assert db.set_track_ids_ordered(tag.id) == ids
+    positions = [db.get_track(i).tag_positions[tag.id] for i in ids]
+    assert positions == [1, 2, 3]                       # gapless, not 1,3,4
+    # returned survivors carry the new numbers so the UI can refresh them
+    assert {t.id for t in remaining} == set(ids)
+    assert sorted(t.tag_positions[tag.id] for t in remaining) == [1, 2, 3]
+    db.close()
+
+
+def test_unassign_member_resequences_set(tmp_path):
+    db, tag, tracks = make_set(tmp_path)
+    db.unassign_tag(tracks[0].id, tag.id)  # remove position 1
+    ids = [t.id for t in tracks[1:]]
+    assert [db.get_track(i).tag_positions[tag.id] for i in ids] == [1, 2, 3]
+    db.close()
+
+
+def test_delete_across_two_sets_resequences_both(tmp_path):
+    db, tag_a, tracks = make_set(tmp_path)
+    tag_b = db.create_tag("gig B", "set")
+    for t in tracks:
+        db.assign_tag(t.id, tag_b.id)
+
+    db.delete_tracks([tracks[0].id, tracks[2].id])  # drop 2 of 4 from both
+    survivors = [tracks[1].id, tracks[3].id]
+    for tag in (tag_a, tag_b):
+        assert db.set_track_ids_ordered(tag.id) == survivors
+        assert [db.get_track(i).tag_positions[tag.id] for i in survivors] == [1, 2]
+    db.close()
+
+
 def test_export_names_padding():
     class T:
         def __init__(self, filename):

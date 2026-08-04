@@ -63,6 +63,30 @@ def test_delete_clears_session_new_mark(qtbot, tmp_path):
     db.close()
 
 
+def test_delete_emits_resequenced_set_members(qtbot, tmp_path):
+    """The library re-emits a set's survivors (with fresh positions) so the
+    on-screen track numbers update without a manual reorder."""
+    _wavs(tmp_path, ("a.wav", "b.wav", "c.wav"))
+    db = Database(tmp_path / "lib.db")
+    library = LibraryService(db, auto_analyze=False)
+    with qtbot.waitSignal(library.scan_finished, timeout=15000):
+        library.add_folder(str(tmp_path))
+    tag = library.create_tag("gig", "set")
+    ordered = sorted(db.all_tracks(), key=lambda t: t.filename)  # a,b,c
+    for t in ordered:
+        library.set_track_tag(t.id, tag.id, True)
+
+    upserts = []
+    library.tracks_upserted.connect(lambda ts: upserts.extend(ts))
+    library.delete_tracks([ordered[0].id])  # remove position 1 (a.wav)
+
+    refreshed = {t.id: t for t in upserts}
+    assert ordered[1].id in refreshed and ordered[2].id in refreshed
+    assert refreshed[ordered[1].id].tag_positions[tag.id] == 1  # b -> 1
+    assert refreshed[ordered[2].id].tag_positions[tag.id] == 2  # c -> 2
+    db.close()
+
+
 def test_model_remove_tracks_reindexes():
     model = TrackTableModel()
     model.set_tracks([

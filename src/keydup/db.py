@@ -126,14 +126,29 @@ class Database:
         self.conn.execute("DELETE FROM folders WHERE id = ?", (folder_id,))
         self.conn.commit()
 
-    def delete_tracks(self, track_ids: list[int]) -> None:
+    def delete_tracks(self, track_ids: list[int]) -> list[Track]:
         """Remove tracks from the library (not from disk). Tag assignments,
         cached waveforms and key segments cascade away via ON DELETE CASCADE
-        (foreign_keys is ON)."""
+        (foreign_keys is ON).
+
+        Any ordered set that loses a member is resequenced 1..n so its track
+        numbers stay gapless. Returns the remaining members of those sets so
+        their new positions can be refreshed in the UI."""
+        affected_sets = self._set_tags_of(track_ids)  # before the rows vanish
         self.conn.executemany(
             "DELETE FROM tracks WHERE id = ?", [(tid,) for tid in track_ids]
         )
+        for tag_id in affected_sets:
+            self._resequence_set(tag_id)
         self.conn.commit()
+        remaining: list[int] = []
+        seen: set[int] = set()
+        for tag_id in affected_sets:
+            for tid in self.set_track_ids_ordered(tag_id):
+                if tid not in seen:
+                    seen.add(tid)
+                    remaining.append(tid)
+        return [self.get_track(tid) for tid in remaining]
 
     def touch_folder_scanned(self, folder_id: int) -> None:
         self.conn.execute(
@@ -432,10 +447,46 @@ class Database:
         self.conn.execute(
             "DELETE FROM track_tags WHERE track_id=? AND tag_id=?", (track_id, tag_id)
         )
+        if self._is_set(tag_id):
+            self._resequence_set(tag_id)  # close the gap left in the set order
         self.conn.commit()
         return self.get_track(track_id)
 
     # -- ordered sets -------------------------------------------------------
+
+    def _is_set(self, tag_id: int) -> bool:
+        row = self.conn.execute(
+            "SELECT kind FROM tags WHERE id = ?", (tag_id,)
+        ).fetchone()
+        return row is not None and row["kind"] == "set"
+
+    def _set_tags_of(self, track_ids: list[int]) -> list[int]:
+        """Distinct set-kind tag ids that any of these tracks belong to."""
+        if not track_ids:
+            return []
+        placeholders = ",".join("?" * len(track_ids))
+        rows = self.conn.execute(
+            f"""SELECT DISTINCT tt.tag_id FROM track_tags tt
+                JOIN tags g ON g.id = tt.tag_id
+                WHERE g.kind = 'set' AND tt.track_id IN ({placeholders})""",
+            list(track_ids),
+        ).fetchall()
+        return [r["tag_id"] for r in rows]
+
+    def _resequence_set(self, tag_id: int) -> None:
+        """Rewrite positions 1..n in current order, closing gaps. No commit;
+        the caller commits."""
+        order = self.set_track_ids_ordered(tag_id)
+        self.conn.executemany(
+            "UPDATE track_tags SET position=? WHERE tag_id=? AND track_id=?",
+            [(i, tag_id, tid) for i, tid in enumerate(order, start=1)],
+        )
+
+    def set_members(self, tag_id: int) -> list[Track]:
+        """Ordered members of a SET tag (empty list for non-set tags)."""
+        if not self._is_set(tag_id):
+            return []
+        return [self.get_track(tid) for tid in self.set_track_ids_ordered(tag_id)]
 
     def set_track_ids_ordered(self, tag_id: int) -> list[int]:
         rows = self.conn.execute(
