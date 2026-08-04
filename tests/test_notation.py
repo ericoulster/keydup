@@ -54,3 +54,4 @@ def test_about_text_credits_eric():
     text = about_text()
     assert "Eric Oulster" in text
     assert "https://github.com/ericoulster" in text
+    assert "https://buy.stripe.com/eVq28l6xK6AddFi3fM8EM00" in text  # donation link

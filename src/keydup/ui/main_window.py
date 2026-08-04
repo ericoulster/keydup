@@ -53,6 +53,9 @@ def about_text() -> str:
         '<a href="https://github.com/ericoulster">github.com/ericoulster</a><br>'
         'Source: <a href="https://github.com/ericoulster/keydup">'
         "github.com/ericoulster/keydup</a></p>"
+        "<p>Enjoying key'd up? "
+        '<a href="https://buy.stripe.com/eVq28l6xK6AddFi3fM8EM00">Donate</a> '
+        "to support development.</p>"
         "<p>Built on <a href='https://github.com/ericoulster/keypipe'>keypipe</a> "
         "(KeyNet + TempoCNN detection).</p>"
         "<p style='font-size: small'>Tempo model: TempoCNN (Schreiber &amp; "
