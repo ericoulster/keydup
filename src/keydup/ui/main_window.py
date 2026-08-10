@@ -164,7 +164,7 @@ class MainWindow(QMainWindow):
         bar.addAction(add)
 
         rescan = QAction("Rescan", self)
-        rescan.triggered.connect(self.library.rescan_all)
+        rescan.triggered.connect(self._rescan)
         bar.addAction(rescan)
 
         bar.addSeparator()
@@ -450,6 +450,30 @@ class MainWindow(QMainWindow):
         dialog = AddFolderDialog(path, self)
         if dialog.exec() == QDialog.Accepted:
             self.library.add_folder(path, dialog.auto_tag())
+
+    def _rescan(self) -> None:
+        folders = self.library.folder_count()
+        if not folders:
+            self.statusBar().showMessage(
+                "No folders to rescan - add a folder first", 4000
+            )
+            return
+        tracks = self.model.rowCount()
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Question)
+        box.setWindowTitle("Rescan library")
+        box.setText(
+            f"Re-scan {tracks} {'track' if tracks == 1 else 'tracks'} "
+            f"in {folders} {'folder' if folders == 1 else 'folders'}?"
+        )
+        box.setInformativeText(
+            "Checks every folder for new, changed, or removed files. "
+            "New tracks are queued for key/BPM analysis."
+        )
+        box.setStandardButtons(QMessageBox.Cancel | QMessageBox.Yes)
+        box.setDefaultButton(QMessageBox.Yes)
+        if box.exec() == QMessageBox.Yes:
+            self.library.rescan_all()
 
     # -- drag & drop import --------------------------------------------------
 

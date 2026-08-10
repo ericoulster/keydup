@@ -81,6 +81,9 @@ class LibraryService(QObject):
         for folder in self.db.list_folders():
             self.scan_folder(folder)
 
+    def folder_count(self) -> int:
+        return len(self.db.list_folders())
+
     def add_files(self, paths: list[str],
                   tag_ids: Iterable[int] = ()) -> list[Track]:
         """Add individual audio files (e.g. dropped from a file manager).
