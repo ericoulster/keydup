@@ -1,92 +1,196 @@
-# key'd up
+# Key'd Up
 
-DJ library manager built on [keypipe](https://github.com/ericoulster/keypipe):
-scan folders of music, detect key and BPM with keypipe's
-KeyNet + TempoCNN pipeline, tag tracks by genre or DJ set, and search by
-text, an interactive key wheel (with harmonic matching), and BPM
-range. Built-in playback and reveal-in-file-manager. Fully offline -
-everything lives in a local SQLite database; your audio files are never
-modified.
+Key'd Up helps you find the musical key of every song in your library and
+organize them for a DJ set. It scans your music, assigns a BPM and a
+dominant key to each song, and lets you sort and filter by key, BPM, or your
+own Genre and Set tags.
 
-## Running from source
+It is free, has no ads, and does everything on your own device, so it works
+without an internet connection. If your device has a modern graphics card,
+Key'd Up uses it to scan songs faster.
 
-Requires Python 3.12+, [uv](https://docs.astral.sh/uv/), and a sibling
-checkout of keypipe (the path dependency in `pyproject.toml` expects
-`../keypipe`):
+![Key'd Up main window](docs/images/main-window.png)
+
+**[Download the latest release](https://github.com/ericoulster/keydup/releases/latest)** for Linux, macOS, or Windows.
+
+## Install
+
+Every release is a ready-to-run download for your device, with the models
+included. There is nothing to install and nothing to configure, and the
+software works offline. Download the version for your system from the
+[latest release](https://github.com/ericoulster/keydup/releases/latest) and
+follow the steps.
+
+### Linux (x86_64)
+
+1. Download `keydup-linux-x86_64.tar.gz`.
+2. Extract it: `tar xzf keydup-linux-x86_64.tar.gz`.
+3. Run `./keydup/keydup`.
+
+### macOS (Apple Silicon, macOS 15+)
+
+1. Download `keydup-macos-arm64.zip` and double-click it to unzip.
+2. The build is not signed, so macOS blocks the first launch. Right-click
+   `key'd up.app`, choose Open, and confirm.
+3. To clear the quarantine flag from a terminal instead, run
+   `xattr -dr com.apple.quarantine "key'd up.app"`.
+
+### Windows (x86_64)
+
+1. Download `keydup-windows-x86_64.zip` and extract it.
+2. Run `keydup.exe`.
+3. SmartScreen may warn about an unsigned app. Click More info, then Run
+   anyway.
+
+## Why organize a library by key
+
+If you have not used key-tracking software for DJing before, it helps to
+understand why organizing a library by key leads to quicker planning and
+better-sounding sets. If you already know this, skip ahead to
+[Getting started](#getting-started).
+
+DJing means playing songs on top of one another and transitioning from one
+to the next. Songs have to be at roughly the same tempo for their drums and
+other elements to line up - that is beatmatching - but tempo is not the only
+thing to match. The melodies and harmonies bleeding across a transition
+should sound complementary, and a song's musical key is a good way to
+estimate whether two songs will sit well together.
+
+A key tells you which notes anchor a song. Songs in the same key draw on the
+same set of notes, so they tend to layer cleanly. Most modern DJ software
+can change tempo without changing pitch (often called keylock), which means
+you can beatmatch and still trust the key of what you are playing.
+
+Electronic dance music makes this easy. The overwhelming majority of it is
+written in one or two keys, follows the twelve-tone equal-temperament
+system, and sits in a major or minor key. Certain keys sound better layered
+over certain others. DJs differ on the exact rules, and you are encouraged
+to work out your own, but Key'd Up ships a sensible default for the
+"harmonic matches" near any given key, and lets you configure it.
+
+Dance music also tends to hold one tempo throughout, so a single BPM
+describes a whole song. Key'd Up indexes your library by BPM as well, so you
+can find songs that match both by key and by tempo.
+
+## Getting started
+
+Key'd Up runs on Windows, macOS, and Linux. Launch it and it opens to the
+main window, with an empty library the first time.
+
+To fill it, drag songs straight from your file explorer onto the window, or
+use the **Add Folder** button at the top. Each song runs through a neural
+network that reads its key and an algorithm that finds its BPM. This can
+take a while, depending on whether your device has a GPU. A counter at the
+bottom of the screen tracks progress, and if you close Key'd Up mid-scan, it
+remembers the songs it already finished.
+
+![Add Folder button](docs/images/add-folder.png)
+
+## Filters
+
+Once your songs are in the library, you can narrow down to what you want with
+several filters. They all work on top of one another, so you can combine them
+to target a selection precisely.
+
+![Search box](docs/images/search.png)
+
+- **Search box.** Near the top of the screen, this matches title, artist, or
+  filename as you type.
+- **Key wheel.** Click one or more keys to show the songs in them. The
+  selected keys are highlighted. Check *Include harmonic matches* to also
+  bring in the keys you have defined as good transitions from your selection.
+- **BPM range.** The slider below the wheel narrows the selection to a tempo
+  window.
+- **Clear filters.** Resets everything above to its default.
+
+The gear icon next to *Include harmonic matches* sets the rules for what
+counts as a match, so you can set your own idea of a clean transition. If you
+are new to the software, it is best to leave it on *Standard*.
+
+### Tags: Genres and Sets
+
+Tags are searchable groups of songs, and they come in two kinds, Genres and
+Sets. Songs you add during the current session carry a *New this session*
+tag automatically. That tag clears once you close the program.
+
+Create a tag from the **+ Genre** or **+ Set** button at the bottom of the
+Tags panel, or by right-clicking a song and choosing New Genre or New Set
+under Tags. There are two ways to put songs in a tag: select the tag before
+you drag files in, or right-click a song (or a group of songs) and pick the
+Genre or Set under Tags.
+
+A song can belong to any number of tags at once, and adding it to one never
+removes it from another. That lets you keep broad Genre tags (Drum and Bass)
+alongside narrower ones (Neurofunk) or mood tags (High Energy & Dark) on the
+same songs.
+
+Genres and Sets behave almost identically, with two differences. When you
+select a single Set, its songs are numbered; a Genre's are not. And a Set
+can be exported straight to a folder, while a Genre cannot. That mirrors how
+you use them: a Genre is a large library around one sound, and a Set is a
+space for songs you are auditioning for a specific DJ set.
+
+Once a Set is in the order you want, drop the songs that did not make the cut
+and export the rest. Right-click the Set and choose *Export set to folder*,
+pick a destination, and Key'd Up copies the songs there in set order, named
+`01 Track.mp3`, `02 ...`, so the order survives on a USB stick or CDJ. Your
+original files are never touched.
+
+To delete a tag, right-click it and choose *Delete tag*. That removes the tag
+from every song carrying it, but it does not delete any songs from your
+library.
+
+## The song table
+
+The filters narrow things down; the table is where you work with the result.
+
+![Song context menu](docs/images/context-menu.png)
+
+Double-click a song to audition it. Key'd Up shows its waveform and plays it
+through your system's default audio device, which is a quick way to
+re-familiarize yourself with a song. Click or drag the waveform to seek.
+
+Right-click a song for more actions: play it, tag it, re-analyze it, scan it
+for key changes (by default Key'd Up shows a single key per song), remove it
+from your library, or reveal it in your file manager. Revealing a song lets
+you drag it straight into your DJ software to try it in a mix.
+
+You can work with several songs at once. Ctrl-click adds or removes a single
+song from the selection. Click one song, then Shift-click another, to select
+every song between them.
+
+Drag the column headers to reorder them. When a single Set is selected, drag
+a song up or down to change its place in the set order. Removing a song from
+a Set renumbers the rest so the order stays gapless.
+
+## Menu bar
+
+Four controls sit at the top of the screen: **View** and **Help** on the
+first row, then **Add Folder** and **Rescan** below.
+
+- **View** changes the notation the wheel uses, or loads your own from a
+  file. This renames the intervals; it does not change them. View also opens
+  the debug log, which is where to look if you hit an error worth reporting.
+- **Help** opens the About screen, with details about Key'd Up and a link to
+  donate if you want to support it. The app is otherwise unmonetized.
+- **Add Folder** adds a folder of music, as described above.
+- **Rescan** checks your folders for songs that were added, changed, or
+  removed since the last scan, and queues any new or changed ones for
+  analysis.
+
+## For developers
+
+Run from source with Python 3.12+, [uv](https://docs.astral.sh/uv/), and a
+sibling checkout of [keypipe](https://github.com/ericoulster/keypipe) (the
+path dependency in `pyproject.toml` expects `../keypipe`):
 
 ```
 uv sync
 uv run keydup
 ```
 
-GPU (CUDA) is used automatically for key detection when available;
-everything also works CPU-only.
-
-## Using the app
-
-**Build a library.** Toolbar > Add Folder picks a music folder; a
-prompt then offers to tag every track in it as a genre or a set (named
-after the folder by default). Files appear in the table within seconds
-(metadata pass), then key/BPM fill in as background analysis completes.
-Analysis resumes automatically if you close the app mid-run, and Rescan
-picks up new/changed files - renamed files keep their tags via a
-size+duration fingerprint match.
-
-**Find music.** The search box matches artist/title/filename. The
-Filters dock has the key wheel (click wedges to filter; multi-select
-works), a harmonic-matches toggle - the gear next to it configures
-which moves count, e.g. the diagonal and +7 energy-boost mixes - and a
-BPM range slider. Check tags in the Tags dock to filter by them, or the
-pinned "New this session" row to show only tracks added since launch
-(that marker clears when you close the app). All filters stack.
-
-**Play.** Double-click a row (or press Space with the table focused).
-The waveform at the bottom shows progress; click or drag on it to
-seek. Right-click a row for Play / Reveal in file manager / Tags /
-Re-analyze.
-
-**Key changes.** Most tracks have one key, and that's all normal
-analysis records. For a track you suspect modulates, right-click it >
-"Detect key changes" runs a windowed pass that maps the key over time;
-if it finds a real change, the secondary key shows in the Key column as
-"10B (+10A)" and playing the track reveals a colored key-timeline strip
-under the waveform (click to seek). It's on-demand rather than automatic
-because per-window key detection isn't yet reliable enough to flag
-modulations unattended on dense electronic material.
-
-**Tags and sets.** Create genres and sets with the buttons in the Tags
-dock, assign via a row's right-click > Tags menu (works on
-multi-selection). Sets are ordered playlists: check exactly one set in
-the Tags dock and the table switches to its order (# column) - drag
-rows to rearrange, or use the context menu's Move up/down. Right-click
-a set > "Export set to folder" copies its files into a directory as
-"01 Track.mp3", "02 ..." so the order survives on USB sticks and CDJs;
-originals are never touched.
-
-**Display.** Drag column headers to rearrange the table. View > Key
-notation switches how keys are written (Open Key by default). Window
-layout, column order, and all settings persist between runs.
-
-**Logs.** The app runs quietly - engine output goes to a log instead of
-the terminal. View > Show Log opens a live viewer; the same output is
-written to `keydup.log` in the data dir for post-mortems.
-
-Library data lives in `~/.local/share/keydup/library.db` (Linux),
-`~/Library/Application Support/keydup/` (macOS) - delete it to start
-fresh; your audio files are never modified.
-
-## Platform notes
-
-- **Linux / macOS**: fully supported (BPM detection needs essentia,
-  which ships wheels for both; macOS arm64 wheels require macOS 15+).
-- **Windows**: not yet - essentia has no Windows wheels. The BPM backend
-  sits behind an interface so a future ONNX TempoCNN port can enable a
-  Windows build without quality loss.
-- **macOS Gatekeeper**: release bundles are not signed/notarized. First
-  launch: right-click the app, choose Open, confirm - or
-  `xattr -dr com.apple.quarantine "key'd up.app"`.
-
-## Development
+Key detection uses your GPU (CUDA) automatically when there is one, and
+falls back to CPU otherwise. To run the tests and build a bundle:
 
 ```
 QT_QPA_PLATFORM=offscreen uv run pytest tests -q   # full suite, headless
@@ -94,27 +198,41 @@ uv run pyinstaller packaging/keydup.spec --noconfirm
 ./dist/keydup/keydup --self-test
 ```
 
-Releases build from CI (`.github/workflows/build.yml`) on tag push
-(`v*`): Linux tar.gz + macOS .app zip.
+CI (`.github/workflows/build.yml`) builds the three platform bundles on a tag
+push (`v*`) and attaches them to the release. The detection engine is
+[keypipe](https://github.com/ericoulster/keypipe): a KeyNet CNN over a CQT
+spectrogram for key, and TempoCNN plus onset-assisted correction for BPM.
+Results and confidences are stored per song, and re-analysis is queued when a
+file changes on disk.
 
-## Key notation
+Your library lives in `~/.local/share/keydup/library.db` on Linux,
+`~/Library/Application Support/keydup/` on macOS, and `%LOCALAPPDATA%\keydup\`
+on Windows. Delete it to start over. Your audio files are never modified.
 
-Keys display in **Open Key** notation by default (1d-12d major,
-1m-12m minor - the open standard used by Beatport and Traktor).
-View > Key notation switches to 1A-12B wheel numbers, classical key
-names, or a custom mapping: picking Custom creates an editable
-`notation.json` next to the library database with one label per key.
+## Built with
 
-## How analysis works
+Key'd Up is built on a number of open-source projects:
 
-Detection is keypipe's, unchanged: KeyNet CNN over a CQT spectrogram
-for key, TempoCNN plus onset-assisted correction for
-BPM. The TempoCNN weights (deepsquare-k16, Schreiber & Mueller) come
-from the [Essentia models](https://essentia.upf.edu/models.html)
-collection (MTG-UPF) and are licensed CC BY-NC-SA 4.0 - keydup is free
-and non-commercial; commercial use of the models would need a separate
-license from MTG. Results, confidences, and the backend used are stored per track;
-re-analysis is queued automatically when the file changes on disk or
-the analysis version is bumped. Files renamed outside the app (e.g. by
-the keypipe CLI's filename tagging) are re-matched by size + duration
-fingerprint so tags and analysis survive.
+- **[keypipe](https://github.com/ericoulster/keypipe)** - the detection
+  engine (KeyNet for key, TempoCNN plus onset correction for BPM).
+- **[PySide6 / Qt](https://www.qt.io/qt-for-python)** - the desktop interface.
+- **[PyTorch](https://pytorch.org/)** - runs the KeyNet model.
+- **[ONNX Runtime](https://onnxruntime.ai/)** - runs TempoCNN on Windows and
+  macOS.
+- **[Essentia](https://essentia.upf.edu/)** (MTG-UPF) - runs TempoCNN on
+  Linux.
+- **[librosa](https://librosa.org/)** - audio decoding and the CQT
+  spectrogram.
+- **[mutagen](https://mutagen.readthedocs.io/)** - reads song tags and
+  duration.
+- **[superqt](https://pyapp-kit.github.io/superqt/)** and
+  **[platformdirs](https://platformdirs.readthedocs.io/)** - the range slider
+  and per-OS data paths.
+
+The TempoCNN weights (deepsquare-k16, Schreiber & Mueller) come from the
+[Essentia models](https://essentia.upf.edu/models.html) collection and are
+licensed CC BY-NC-SA 4.0. Key'd Up is free and non-commercial to match.
+Commercial use of those weights would need a separate license from MTG-UPF.
+
+Made by [Eric Oulster](https://github.com/ericoulster). If Key'd Up is useful
+to you, you can [support development](https://buy.stripe.com/eVq28l6xK6AddFi3fM8EM00).
