@@ -180,13 +180,25 @@ first row, then **Add Folder** and **Rescan** below.
 
 ## For developers
 
-Run from source with Python 3.12+, [uv](https://docs.astral.sh/uv/), and a
-sibling checkout of [keypipe](https://github.com/ericoulster/keypipe) (the
-path dependency in `pyproject.toml` expects `../keypipe`):
+Run from source with Python 3.12+ and [uv](https://docs.astral.sh/uv/):
 
 ```
-uv sync
+git clone https://github.com/ericoulster/keydup
+cd keydup
+uv sync          # fetches keypipe from GitHub automatically
 uv run keydup
+```
+
+The detection engine, [keypipe](https://github.com/ericoulster/keypipe), is
+not on PyPI, so `uv sync` pulls it straight from its repo and pins the commit
+in `uv.lock`. Run `uv lock --upgrade-package keypipe` to move to a newer one.
+To work on keypipe alongside keydup, clone it next door and switch the source
+in `pyproject.toml` to the editable path line (it is there, commented):
+
+```
+git clone https://github.com/ericoulster/keypipe ../keypipe
+# in [tool.uv.sources], swap to:  keypipe = { path = "../keypipe", editable = true }
+uv sync
 ```
 
 Key detection uses your GPU (CUDA) automatically when there is one, and

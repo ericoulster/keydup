@@ -29,11 +29,8 @@ jobs:
         with:
           path: keydup
 
-      # keypipe is a path dependency at ../keypipe (see [tool.uv.sources])
-      - uses: actions/checkout@v5
-        with:
-          repository: ericoulster/keypipe
-          path: keypipe
+      # keypipe is a git dependency (see [tool.uv.sources]); uv fetches it
+      # during sync, so there is no sibling checkout to keep in step.
 
       - uses: astral-sh/setup-uv@v7
         with:

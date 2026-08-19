@@ -417,8 +417,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "keypipe", extras = ["essentia"], marker = "sys_platform != 'win32'", editable = "../keypipe" },
-    { name = "keypipe", extras = ["onnx"], editable = "../keypipe" },
+    { name = "keypipe", extras = ["essentia"], marker = "sys_platform != 'win32'", git = "https://github.com/ericoulster/keypipe" },
+    { name = "keypipe", extras = ["onnx"], git = "https://github.com/ericoulster/keypipe" },
     { name = "mutagen", specifier = ">=1.47" },
     { name = "platformdirs", specifier = ">=4" },
     { name = "pyside6", specifier = ">=6.8" },
@@ -435,7 +435,7 @@ dev = [
 [[package]]
 name = "keypipe"
 version = "0.2.0"
-source = { editable = "../keypipe" }
+source = { git = "https://github.com/ericoulster/keypipe#d50f7e8ba639fa02581b827df5c0d7f4bca85f33" }
 dependencies = [
     { name = "librosa" },
     { name = "numpy" },
@@ -451,22 +451,6 @@ essentia = [
 onnx = [
     { name = "onnxruntime" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "beat-this", marker = "extra == 'bench'", url = "https://github.com/CPJKU/beat_this/archive/main.zip" },
-    { name = "essentia-tensorflow", marker = "extra == 'essentia'", specifier = "==2.1b6.dev1389" },
-    { name = "librosa", specifier = "==0.11.0" },
-    { name = "madmom", marker = "extra == 'bench'", specifier = ">=0.16.1" },
-    { name = "numpy", specifier = "==2.4.4" },
-    { name = "onnxruntime", marker = "extra == 'onnx'", specifier = ">=1.20" },
-    { name = "scipy", marker = "extra == 'bench'", specifier = ">=1.17.1" },
-    { name = "soundfile", specifier = "==0.13.1" },
-    { name = "torch", specifier = "==2.11.0" },
-    { name = "tqdm", specifier = "==4.67.3" },
-    { name = "vamp", marker = "extra == 'bench'", specifier = ">=1.1.0" },
-]
-provides-extras = ["essentia", "onnx", "bench"]
 
 [[package]]
 name = "lazy-loader"

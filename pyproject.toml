@@ -25,8 +25,13 @@ packages = ["src/keydup"]
 artifacts = ["*.qss", "*.svg", "*.png"]
 
 [tool.uv.sources]
-# Local path for development; CI swaps this for the GitHub URL.
-keypipe = { path = "../keypipe", editable = true }
+# keypipe is not on PyPI. Fetch it straight from GitHub so `uv sync` needs no
+# sibling clone; uv.lock pins the exact commit. Run
+# `uv lock --upgrade-package keypipe` to advance it.
+# To co-develop keypipe locally, comment the git line and use the path line
+# instead - editable, so it picks up ../keypipe changes immediately.
+keypipe = { git = "https://github.com/ericoulster/keypipe" }
+# keypipe = { path = "../keypipe", editable = true }
 
 [dependency-groups]
 dev = [
