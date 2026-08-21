@@ -6,3 +6,6 @@ dist/
 build/
 *.egg-info/
 .pytest_cache/
+
+# editable source for the guide; the PDF in docs/ is the shared artifact
+docs/Instructional Guide.docx
