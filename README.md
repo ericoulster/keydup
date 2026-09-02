@@ -226,7 +226,7 @@ on Windows. Delete it to start over. Your audio files are never modified.
 Key'd Up is built on a number of open-source projects:
 
 - **[keypipe](https://github.com/ericoulster/keypipe)** - the detection
-  engine (KeyNet for key, TempoCNN plus onset correction for BPM).
+  engine built for this project (KeyNet for key, TempoCNN plus onset correction for BPM).
 - **[PySide6 / Qt](https://www.qt.io/qt-for-python)** - the desktop interface.
 - **[PyTorch](https://pytorch.org/)** - runs the KeyNet model.
 - **[ONNX Runtime](https://onnxruntime.ai/)** - runs TempoCNN on Windows and
