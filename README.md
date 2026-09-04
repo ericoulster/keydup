@@ -243,8 +243,7 @@ Key'd Up is built on a number of open-source projects:
 
 The TempoCNN weights (deepsquare-k16, Schreiber & Mueller) come from the
 [Essentia models](https://essentia.upf.edu/models.html) collection and are
-licensed CC BY-NC-SA 4.0. Key'd Up is free and non-commercial to match.
-Commercial use of those weights would need a separate license from MTG-UPF.
+licensed CC BY-NC-SA 4.0.
 
 Made by [Eric Oulster](https://github.com/ericoulster). If Key'd Up is useful
 to you, you can [support development](https://buy.stripe.com/eVq28l6xK6AddFi3fM8EM00).
