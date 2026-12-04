@@ -99,6 +99,10 @@ class MainWindow(QMainWindow):
         if header_state is not None:
             header.restoreState(header_state)
         self.table.rows_dropped.connect(self._on_rows_dropped)
+        # queued: the reorder re-sorts the table, so let the editor close first
+        self.model.position_entered.connect(
+            self._on_position_entered, Qt.QueuedConnection
+        )
         self.table.doubleClicked.connect(self._play_index)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._table_menu)
@@ -302,6 +306,16 @@ class MainWindow(QMainWindow):
         if target_row >= 0:
             before = self._track_for_proxy_row(self.proxy.index(target_row, 0)).id
         self.library.reorder_set(tag_id, moved, before)
+
+    def _on_position_entered(self, track_id: int, position: int) -> None:
+        tag_id = self.model.active_set_id
+        if tag_id is None:
+            return
+        final = self.library.move_to_position(tag_id, track_id, position)
+        if final is not None and final < position:
+            self.statusBar().showMessage(
+                f"The set has {final} tracks - moved to the end (#{final})", 4000
+            )
 
     def _track_for_proxy_row(self, proxy_index) -> Track:
         source = self.proxy.mapToSource(proxy_index)

@@ -3,15 +3,23 @@ a QSortFilterProxyModel composing text / key / BPM / tag filters."""
 
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import (
     QAbstractTableModel,
     QModelIndex,
+    QRegularExpression,
     QSortFilterProxyModel,
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QAbstractItemView, QTableView
+from PySide6.QtGui import QColor, QRegularExpressionValidator
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QLineEdit,
+    QStyledItemDelegate,
+    QTableView,
+)
 
 from keydup.domain import KEY_CONF_THRESHOLD, Track
 from keydup.notation import get_formatter, saved_notation
@@ -40,6 +48,22 @@ COLUMNS = ("", "#", "Artist", "Title", "Key", "BPM", "Length", "Tags", "Filename
 ) = range(9)
 
 
+# What the set-position editor accepts: plain ASCII digits (leading zeros
+# allowed, so "07" from an exported "07 filename" works), optionally padded
+# with spaces. No signs, decimals or letters. The editor's validator and
+# parse_set_position share this pattern.
+SET_POSITION_PATTERN = r"\s*[0-9]{1,6}\s*"
+
+
+def parse_set_position(text: str) -> int | None:
+    """Typed set position -> int >= 1, or None if it is not a number.
+    0 means the first spot; numbers past the set's end are clamped later."""
+    match = re.fullmatch(SET_POSITION_PATTERN, text)
+    if match is None:
+        return None
+    return max(1, int(text.strip()))
+
+
 def _fmt_duration(seconds: float | None) -> str:
     if not seconds:
         return ""
@@ -48,6 +72,9 @@ def _fmt_duration(seconds: float | None) -> str:
 
 
 class TrackTableModel(QAbstractTableModel):
+    # (track id, requested 1-based position) typed into the # column of a set
+    position_entered = Signal(int, int)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.tracks: list[Track] = []
@@ -216,11 +243,64 @@ class TrackTableModel(QAbstractTableModel):
     def track_at(self, row: int) -> Track:
         return self.tracks[row]
 
+    def _in_active_set(self, track: Track) -> bool:
+        return (
+            self.active_set_id is not None
+            and bool(track.tag_positions.get(self.active_set_id))
+        )
+
     def flags(self, index):
         base = super().flags(index)
-        if self.active_set_id is not None:
-            return base | Qt.ItemIsDragEnabled
+        if self.active_set_id is None:
+            return base
+        base |= Qt.ItemIsDragEnabled
+        if (
+            index.isValid()
+            and index.column() == COL_POS
+            and self._in_active_set(self.tracks[index.row()])
+        ):
+            base |= Qt.ItemIsEditable
         return base
+
+    def setData(self, index, value, role=Qt.EditRole) -> bool:
+        """A position typed into a set's # column. The model doesn't reorder
+        anything itself: it reports the request, and the set's new order
+        comes back through upsert_tracks."""
+        if role != Qt.EditRole or not index.isValid() or index.column() != COL_POS:
+            return False
+        track = self.tracks[index.row()]
+        if not self._in_active_set(track):
+            return False
+        position = parse_set_position(str(value))
+        if position is None:
+            return False
+        self.position_entered.emit(track.id, position)
+        return True
+
+
+class PositionDelegate(QStyledItemDelegate):
+    """Editor for a set's # column: a small line edit that only takes digits."""
+
+    def createEditor(self, parent, option, index):
+        editor = QLineEdit(parent)
+        editor.setValidator(
+            QRegularExpressionValidator(QRegularExpression(SET_POSITION_PATTERN), editor)
+        )
+        editor.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        editor.setToolTip(
+            "Type a position in the set. 0 means first; "
+            "a number past the end moves the track to the end."
+        )
+        return editor
+
+    def setEditorData(self, editor, index) -> None:
+        editor.setText(index.data(Qt.DisplayRole) or "")
+        editor.selectAll()
+
+    def setModelData(self, editor, model, index) -> None:
+        # empty or partial input (e.g. the editor was cleared) changes nothing
+        if editor.hasAcceptableInput():
+            model.setData(index, editor.text(), Qt.EditRole)
 
 
 class TrackTableView(QTableView):
@@ -233,6 +313,19 @@ class TrackTableView(QTableView):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._reorder_enabled = False
+        # in a set, a single click on the # cell opens its position editor;
+        # elsewhere editing only starts from F2, so double-click still plays
+        self.setEditTriggers(QAbstractItemView.EditKeyPressed)
+        self.setItemDelegateForColumn(COL_POS, PositionDelegate(self))
+        self.clicked.connect(self._edit_position_on_click)
+
+    def _edit_position_on_click(self, index) -> None:
+        if (
+            self._reorder_enabled
+            and index.column() == COL_POS
+            and index.flags() & Qt.ItemIsEditable
+        ):
+            self.edit(index)
 
     def set_reorder_enabled(self, enabled: bool) -> None:
         self._reorder_enabled = enabled

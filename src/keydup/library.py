@@ -13,6 +13,21 @@ from keydup.analysis.analyzer import AnalysisController, AnalysisResult
 from keydup.analysis.scanner import ScanWorker
 
 
+def move_to_position(order: list[int], track_id: int, position: int) -> list[int]:
+    """The set order with track_id moved to 1-based `position`.
+
+    Tracks from that position onward shift back one; tracks before it keep
+    their number. Moving a track later closes the gap it leaves, so the
+    tracks between its old and new spot shift up one. Positions past the
+    end land on the last spot, and anything below 1 lands on the first.
+    """
+    if track_id not in order:
+        raise ValueError(f"track {track_id} is not in this set")
+    rest = [t for t in order if t != track_id]
+    at = min(max(position, 1), len(order)) - 1
+    return rest[:at] + [track_id] + rest[at:]
+
+
 class LibraryService(QObject):
     tracks_upserted = Signal(list)      # list[Track] - new or changed rows
     tracks_removed_from_disk = Signal(list)  # list[Track] now 'missing'
@@ -311,6 +326,18 @@ class LibraryService(QObject):
         changed = self.db.move_in_set(tag_id, track_id, delta)
         if changed:
             self.tracks_upserted.emit(changed)
+
+    def move_to_position(self, tag_id: int, track_id: int, position: int) -> int | None:
+        """Move one track to a 1-based position in a set (clamped to the
+        set's length). Returns the position it ends up at, or None if the
+        track is not in the set."""
+        order = self.db.set_track_ids_ordered(tag_id)
+        if track_id not in order:
+            return None
+        new_order = move_to_position(order, track_id, position)
+        if new_order != order:
+            self.tracks_upserted.emit(self.db.renumber_set(tag_id, new_order))
+        return new_order.index(track_id) + 1
 
     def reorder_set(self, tag_id: int, moved_ids: list[int], before_id: int | None) -> None:
         """Move moved_ids (kept in their relative order) so they sit just
