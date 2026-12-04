@@ -435,7 +435,7 @@ dev = [
 [[package]]
 name = "keypipe"
 version = "0.2.0"
-source = { git = "https://github.com/ericoulster/keypipe#d50f7e8ba639fa02581b827df5c0d7f4bca85f33" }
+source = { git = "https://github.com/ericoulster/keypipe#7f0a1377aeae9844359ce751fcc1a343a3f4f1d3" }
 dependencies = [
     { name = "librosa" },
     { name = "numpy" },

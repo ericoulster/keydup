@@ -213,7 +213,7 @@ uv run pyinstaller packaging/keydup.spec --noconfirm
 CI (`.github/workflows/build.yml`) builds the three platform bundles on a tag
 push (`v*`) and attaches them to the release. The detection engine is
 [keypipe](https://github.com/ericoulster/keypipe): a KeyNet CNN over a CQT
-spectrogram for key, and TempoCNN plus onset-assisted correction for BPM.
+spectrogram for key, and a TempoCNN CNN over mel-spectrogram patches for BPM.
 Results and confidences are stored per song, and re-analysis is queued when a
 file changes on disk.
 
@@ -226,7 +226,7 @@ on Windows. Delete it to start over. Your audio files are never modified.
 Key'd Up is built on a number of open-source projects:
 
 - **[keypipe](https://github.com/ericoulster/keypipe)** - the detection
-  engine built for this project (KeyNet for key, TempoCNN plus onset correction for BPM).
+  engine built for this project (KeyNet for key, TempoCNN for BPM).
 - **[PySide6 / Qt](https://www.qt.io/qt-for-python)** - the desktop interface.
 - **[PyTorch](https://pytorch.org/)** - runs the KeyNet model.
 - **[ONNX Runtime](https://onnxruntime.ai/)** - runs TempoCNN on Windows and

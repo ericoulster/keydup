@@ -6,7 +6,9 @@ from dataclasses import dataclass, field
 
 # Bump when detection models/algorithms change; tracks with an older
 # version are re-queued for analysis on the next rescan.
-CURRENT_ANALYSIS_VERSION = 1
+# 2: keypipe BPM fix - TempoCNN classes are 30 + i BPM (were stretched by
+#    linspace(30, 286, 256)); highest class replaces weighted peak + onset tiebreak.
+CURRENT_ANALYSIS_VERSION = 2
 
 # Below this key-detection confidence a track is likely modulating or
 # ambiguous; it triggers the windowed key-segment pass and gets flagged.
